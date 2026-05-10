@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cronología DANA · Diario del Turia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --dt-navy: #1B3A6B;
+  --dt-navy-light: #2A5298;
+  --dt-orange: #E07820;
+  --dt-bg: #F7F4EF;
+  --dt-white: #FFFFFF;
+  --dt-text: #1C1C1C;
+  --dt-muted: #6B6B6B;
+  --dt-border: rgba(0,0,0,0.10);
+  --cat-dana: #C0392B;
+  --cat-metro: #0F6E56;
+  --cat-cercanias: #185FA5;
+  --cat-carreteras: #7D3C01;
+  --cat-inversion: #5D4037;
+  --radius: 6px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--dt-bg);color:var(--dt-text);}
+
+.dt-timeline{
+  font-family:'Lora',Georgia,serif;
+  max-width:740px;
+  margin:0 auto;
+  padding:2.5rem 1.25rem 3rem;
+}
+
+.dt-wave{
+  display:flex;align-items:center;gap:10px;margin-bottom:0.75rem;
+}
+.dt-wave-line{
+  height:2px;width:32px;background:var(--dt-orange);border-radius:1px;
+}
+.dt-kicker{
+  font-family:'Lora',serif;font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--dt-orange);font-weight:500;
+}
+
+.dt-main-title{
+  font-family:'Playfair Display',serif;font-size:24px;font-weight:600;
+  color:var(--dt-navy);line-height:1.25;margin-bottom:.5rem;
+}
+.dt-subtitle{
+  font-size:15px;color:var(--dt-muted);line-height:1.6;margin-bottom:1.75rem;
+  max-width:580px;
+}
+
+/* LEGEND */
+.legend{
+  display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.75rem;
+}
+.legend-item{
+  display:flex;align-items:center;gap:5px;font-size:11px;color:var(--dt-muted);
+  letter-spacing:.03em;
+}
+.legend-dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+}
+
+/* FILTER BAR */
+.filter-bar{
+  display:flex;flex-wrap:wrap;gap:6px;margin-bottom:2rem;
+}
+.filter-btn{
+  font-family:'Lora',serif;font-size:12px;padding:5px 13px;border-radius:20px;
+  border:1px solid var(--dt-border);background:var(--dt-white);
+  color:var(--dt-muted);cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.filter-btn:hover{border-color:var(--dt-navy);color:var(--dt-navy);}
+.filter-btn.active[data-cat="all"]{background:var(--dt-navy);color:#fff;border-color:var(--dt-navy);}
+.filter-btn.active[data-cat="dana"]{background:var(--cat-dana);color:#fff;border-color:var(--cat-dana);}
+.filter-btn.active[data-cat="metro"]{background:var(--cat-metro);color:#fff;border-color:var(--cat-metro);}
+.filter-btn.active[data-cat="cercanias"]{background:var(--cat-cercanias);color:#fff;border-color:var(--cat-cercanias);}
+.filter-btn.active[data-cat="carreteras"]{background:var(--cat-carreteras);color:#fff;border-color:var(--cat-carreteras);}
+.filter-btn.active[data-cat="inversion"]{background:var(--cat-inversion);color:#fff;border-color:var(--cat-inversion);}
+
+/* TIMELINE */
+.tl-wrap{position:relative;}
+.tl-spine{
+  position:absolute;left:62px;top:0;bottom:0;
+  width:1px;background:var(--dt-border);
+}
+
+.year-block{margin-bottom:.25rem;}
+.year-label{
+  font-family:'Playfair Display',serif;font-size:36px;font-weight:600;
+  color:var(--dt-navy);opacity:.07;padding-left:78px;
+  padding-bottom:.4rem;line-height:1;user-select:none;
+  pointer-events:none;
+}
+
+.tl-event{display:flex;align-items:flex-start;margin-bottom:10px;position:relative;}
+.tl-event.hidden{display:none;}
+
+.tl-date{
+  width:54px;flex-shrink:0;text-align:right;
+  padding-right:14px;padding-top:9px;line-height:1.15;
+}
+.tl-date-day{
+  font-family:'Playfair Display',serif;font-size:17px;font-weight:500;
+  color:var(--dt-navy);display:block;
+}
+.tl-date-mon{
+  font-size:9px;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--dt-muted);display:block;
+}
+
+.tl-node{
+  width:16px;flex-shrink:0;display:flex;
+  flex-direction:column;align-items:center;padding-top:12px;
+}
+.tl-dot{
+  width:10px;height:10px;border-radius:50%;
+  border:2px solid var(--dt-bg);flex-shrink:0;
+}
+
+.tl-card{
+  flex:1;margin-left:13px;padding:9px 13px;background:var(--dt-white);
+  border:1px solid var(--dt-border);border-radius:var(--radius);
+  cursor:pointer;transition:border-color .15s,box-shadow .15s;
+}
+.tl-card:hover{border-color:rgba(27,58,107,.25);box-shadow:0 1px 6px rgba(0,0,0,.06);}
+
+.tl-cat{
+  font-size:10px;font-weight:500;text-transform:uppercase;
+  letter-spacing:.08em;margin-bottom:2px;
+}
+.tl-title{
+  font-family:'Lora',serif;font-size:14px;font-weight:500;
+  color:var(--dt-text);line-height:1.38;
+}
+.expand-hint{
+  float:right;margin-left:8px;color:var(--dt-muted);font-size:11px;margin-top:1px;
+}
+.tl-detail{
+  font-size:13px;color:var(--dt-muted);margin-top:7px;line-height:1.65;
+  display:none;border-top:1px solid var(--dt-border);padding-top:7px;
+}
+.tl-detail.open{display:block;}
+.tl-source{
+  font-size:11px;color:var(--dt-muted);margin-top:5px;
+  font-style:italic;display:none;
+}
+.tl-source.open{display:block;}
+
+/* Category colors */
+.cat-dana .tl-dot{background:var(--cat-dana);}
+.cat-dana .tl-cat{color:var(--cat-dana);}
+.cat-metro .tl-dot{background:var(--cat-metro);}
+.cat-metro .tl-cat{color:var(--cat-metro);}
+.cat-cercanias .tl-dot{background:var(--cat-cercanias);}
+.cat-cercanias .tl-cat{color:var(--cat-cercanias);}
+.cat-carreteras .tl-dot{background:var(--cat-carreteras);}
+.cat-carreteras .tl-cat{color:var(--cat-carreteras);}
+.cat-inversion .tl-dot{background:var(--cat-inversion);}
+.cat-inversion .tl-cat{color:var(--cat-inversion);}
+
+.dt-footer{
+  margin-top:2.5rem;padding-top:1rem;
+  border-top:1px solid var(--dt-border);
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
+}
+.dt-footer p{font-size:11px;color:var(--dt-muted);line-height:1.5;}
+.dt-logo{font-family:'Playfair Display',serif;font-size:13px;color:var(--dt-navy);font-weight:600;}
+
+@media(max-width:520px){
+  .dt-main-title{font-size:20px;}
+  .year-label{font-size:28px;}
+  .tl-date-day{font-size:15px;}
+  .dt-timeline{padding:1.5rem .75rem 2rem;}
+}
+</style>
+</head>
+<body>
+<div class="dt-timeline" role="main">
+  <div aria-hidden="true">
+    <div class="dt-wave">
+      <div class="dt-wave-line"></div>
+      <span class="dt-kicker">Cronología verificada</span>
+    </div>
+    <h2 class="dt-main-title">La recuperación del transporte en l'Horta Sud</h2>
+    <p class="dt-subtitle">De la catástrofe de octubre de 2024 a la reconstrucción en 2026. Haz clic sobre cada hito para ampliar la información.</p>
+  </div>
+
+  <div class="legend" aria-hidden="true">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--cat-dana)"></div>Catástrofe</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--cat-metro)"></div>Metrovalencia</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--cat-cercanias)"></div>Cercanías Renfe</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--cat-carreteras)"></div>Carreteras y puentes</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--cat-inversion)"></div>Inversiones</div>
+  </div>
+
+  <div class="filter-bar" role="group" aria-label="Filtrar por categoría">
+    <button class="filter-btn active" data-cat="all">Todos</button>
+    <button class="filter-btn" data-cat="metro">Metrovalencia</button>
+    <button class="filter-btn" data-cat="cercanias">Cercanías Renfe</button>
+    <button class="filter-btn" data-cat="carreteras">Carreteras y puentes</button>
+    <button class="filter-btn" data-cat="inversion">Inversiones</button>
+  </div>
+
+  <div class="tl-wrap">
+    <div class="tl-spine" aria-hidden="true"></div>
+
+    <!-- 2024 -->
+    <div class="year-block">
+      <div class="year-label" aria-hidden="true">2024</div>
+
+      <div class="tl-event cat-dana" data-cat="dana">
+        <div class="tl-date"><span class="tl-date-day">29</span><span class="tl-date-mon">Oct</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Catástrofe</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>La DANA arrasa l'Horta Sud y colapsa todas las redes de transporte</div>
+          <div class="tl-detail">Precipitaciones que superaron los 770 l/m² en pocas horas provocan el desbordamiento del Barranco del Poyo. Quedan destruidas las líneas C1, C2 y C3 de Cercanías, el Puesto de Mando de Metrovalencia en València Sud y 160 km de carreteras estatales. Municipios como Paiporta, Picanya, Massanassa, Alfafar y Sedaví quedan incomunicados.</div>
+          <div class="tl-source">Fuente: À Punt / Generalitat Valenciana</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-metro" data-cat="metro">
+        <div class="tl-date"><span class="tl-date-day">10</span><span class="tl-date-mon">Nov</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Metrovalencia</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Se despliegan los autobuses de sustitución de FGV</div>
+          <div class="tl-detail">La Generalitat habilita 12 líneas de autobús de emergencia para suplir las líneas 1, 2, 3 y 7 de Metrovalencia. Para la Ribera Alta, se inician cinco rutas conectando Castelló de la Ribera, Alginet, l'Alcúdia, Benimodo y Carlet con Valencia. Este servicio alternativo permanecerá activo hasta junio de 2025.</div>
+          <div class="tl-source">Fuente: Generalitat Valenciana / Valencia Extra</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-cercanias" data-cat="cercanias">
+        <div class="tl-date"><span class="tl-date-day">11</span><span class="tl-date-mon">Nov</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Cercanías Renfe</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Se restablece el AVE Madrid-Valencia tras intervención de emergencia</div>
+          <div class="tl-detail">Adif logra rehabilitar 149,1 km de vías descalzadas en la línea de alta velocidad Madrid-Valencia, recuperando el servicio comercial de larga distancia. El Ministerio moviliza más de 540 técnicos y 250 máquinas pesadas en las primeras semanas.</div>
+          <div class="tl-source">Fuente: Ministerio de Transportes y Movilidad Sostenible</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-carreteras" data-cat="carreteras">
+        <div class="tl-date"><span class="tl-date-day">—</span><span class="tl-date-mon">Nov</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Carreteras y puentes</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Bypass provisional en la A-7 sobre el Barranco del Poyo</div>
+          <div class="tl-detail">El Ministerio ejecuta un desvío provisional junto al viaducto colapsado de la A-7 (km 336,850) para restaurar el flujo del corredor mediterráneo. La estructura provisional asumirá el tráfico pesado durante todo 2025, hasta que comience la reconstrucción definitiva del viaducto con 90 metros de luz.</div>
+          <div class="tl-source">Fuente: Ministerio de Transportes (La Moncloa)</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-metro" data-cat="metro">
+        <div class="tl-date"><span class="tl-date-day">3</span><span class="tl-date-mon">Dic</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Metrovalencia</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Metrovalencia reabre parcialmente las líneas no afectadas por el agua</div>
+          <div class="tl-detail">Retoman el servicio completo las líneas 3 (Aeroport-Rafelbunyol), 5 (Aeroport-Marítim) y 9 (Riba-roja-Alboraia Peris Aragó). Las líneas 1, 2 y 7 operan de forma limitada en sus ramales norte, sin atravesar la zona cero de l'Horta Sud. Las frecuencias están muy reducidas por falta de material rodante.</div>
+          <div class="tl-source">Fuente: Conselleria de Medio Ambiente / FGV / El Periódico de Aquí</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-cercanias" data-cat="cercanias">
+        <div class="tl-date"><span class="tl-date-day">10</span><span class="tl-date-mon">Dic</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Cercanías Renfe</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>C1 y C2: primer servicio parcial entre Valencia y Catarroja</div>
+          <div class="tl-detail">Adif restablece la circulación de convoyes con limitaciones de velocidad en el tramo Valencia-Catarroja, dando servicio a las estaciones de Alfafar-Benetússer y Massanassa. Los trenes operan con una frecuencia de uno cada 30 minutos.</div>
+          <div class="tl-source">Fuente: Adif / Renfe / Gaceta del Turismo</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-cercanias" data-cat="cercanias">
+        <div class="tl-date"><span class="tl-date-day">16</span><span class="tl-date-mon">Dic</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Cercanías Renfe</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>C1 y C2 totalmente restauradas: Valencia vuelve a conectar con Gandía y Moixent</div>
+          <div class="tl-detail">Casi una semana antes del plazo comprometido, Adif certifica la recuperación íntegra de las líneas C1 (Valencia-Gandía) y C2 (Valencia-Xàtiva-Moixent). Supone el fin del aislamiento ferroviario de los municipios del corredor sur de l'Horta Sud, la Ribera y la Safor.</div>
+          <div class="tl-source">Fuente: Adif / Valencia Extra</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-inversion" data-cat="inversion">
+        <div class="tl-date"><span class="tl-date-day">16</span><span class="tl-date-mon">Dic</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Inversiones</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>El Ministerio activa 34 millones de euros para estructuras municipales dañadas</div>
+          <div class="tl-detail">Se formaliza el primer fondo de emergencia del Estado para la rehabilitación de estructuras de titularidad municipal. El Ministerio asume la reconstrucción directa de 36 infraestructuras en nueve municipios (Aldaia, Alfafar, Manises, Paiporta, Picanya, Quart de Poblet, Riba-roja, Almussafes y Beniparrell). La Generalitat, por su parte, toma a su cargo 49 infraestructuras en 18 municipios dentro del Plan Endavant.</div>
+          <div class="tl-source">Fuente: Ministerio de Transportes (La Moncloa)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2025 -->
+    <div class="year-block">
+      <div class="year-label" aria-hidden="true">2025</div>
+
+      <div class="tl-event cat-cercanias" data-cat="cercanias">
+        <div class="tl-date"><span class="tl-date-day">11</span><span class="tl-date-mon">Feb</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Cercanías Renfe</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Inaugura la nueva estación de Cercanías en Albal</div>
+          <div class="tl-detail">Inversión de 6,7 millones de euros cofinanciada por Adif (57%) y el Ayuntamiento de Albal (43%). La nueva parada, la número 66 del núcleo de Valencia, se integra en la C1 y C2 y alivia la saturación de las estaciones de Silla y Catarroja. En su primer trimestre registra el paso de 74 trenes diarios y más de 41.000 viajeros.</div>
+          <div class="tl-source">Fuente: Adif / Ayuntamiento de Albal / Levante-EMV</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-metro" data-cat="metro">
+        <div class="tl-date"><span class="tl-date-day">18</span><span class="tl-date-mon">Feb</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Metrovalencia</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Metrovalencia recupera sus frecuencias habituales en todas las líneas operativas</div>
+          <div class="tl-detail">Tras un ingente trabajo en los talleres satélite para recuperar el material rodante dañado, la red de FGV normaliza los intervalos de paso en todas las líneas abiertas. Quedan pendientes de reapertura los tramos del corredor sur que atraviesan la zona cero.</div>
+          <div class="tl-source">Fuente: Generalitat Valenciana / Valencia Plaza</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-carreteras" data-cat="carreteras">
+        <div class="tl-date"><span class="tl-date-day">5</span><span class="tl-date-mon">Mar</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Carreteras y puentes</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Firmados los convenios para reconstruir 9 puentes en Paiporta y Picanya: 43,4 millones de euros</div>
+          <div class="tl-detail">El ministro Óscar Puente formaliza los acuerdos con las alcaldías de Paiporta y Picanya. El Estado financia la reconstrucción integral de 6 puentes vehiculares y 3 pasarelas peatonales sobre el Barranco del Poyo: la pasarela de la Almassereta, el puente de c/ Valencia, la pasarela Ninos, el puente de travesía de Diputació, el puente de av. del Mediterráneo (Picanya), y el puente de c/ Primero de Mayo, la pasarela del carrer Convent y el Pont Nou (Paiporta).</div>
+          <div class="tl-source">Fuente: Ministerio de Transportes / Agencia EFE</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-cercanias" data-cat="cercanias">
+        <div class="tl-date"><span class="tl-date-day">12</span><span class="tl-date-mon">May</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Cercanías Renfe</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>La C3 deja de entrar a la Estación del Norte: nueva cabecera en Font de Sant Lluís</div>
+          <div class="tl-detail">Por incompatibilidad técnica de los convoyes diésel con las obras bajo la marquesina de la Estación del Norte, la C3 traslada permanentemente su cabecera a València Font de Sant Lluís. Los usuarios con billete integrado SUMA deben realizar transbordo en València Sant Isidre para conectar con la red de metro.</div>
+          <div class="tl-source">Fuente: Renfe / Valencia Plaza</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-metro" data-cat="metro">
+        <div class="tl-date"><span class="tl-date-day">27</span><span class="tl-date-mon">Jun</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Metrovalencia</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Metrovalencia recupera el 100% de su red: el metro vuelve a la zona cero</div>
+          <div class="tl-detail">Tras reconstruir 50 km de vía, 20 estaciones y apeaderos, catenaria, señalización y superestructuras de puentes, reabre el tramo València Sud-Castelló. La inversión total asciende a 140 millones de euros. Se suprimen todas las líneas de autobús sustitutorias. El nuevo Puesto de Mando se ubica en primera planta para evitar inundaciones futuras.</div>
+          <div class="tl-source">Fuente: Generalitat Valenciana / FGV / Valencia Secreta</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-carreteras" data-cat="carreteras">
+        <div class="tl-date"><span class="tl-date-day">—</span><span class="tl-date-mon">Jul</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Carreteras y puentes</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Reabre el viaducto de la CV-33 entre Torrent y Valencia</div>
+          <div class="tl-detail">La Generalitat finaliza las obras de reconstrucción del puente sobre el Barranco del Poyo en la CV-33 con una inversión de 12,5 millones de euros. Se recuperan dos carriles por sentido y se estabiliza el puente paralelo que sobrevivió a la riada, restaurando la conexión de alta capacidad entre Torrent y la ciudad de Valencia.</div>
+          <div class="tl-source">Fuente: Conselleria de Medio Ambiente / Interdiario</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-carreteras" data-cat="carreteras">
+        <div class="tl-date"><span class="tl-date-day">31</span><span class="tl-date-mon">Jul</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Carreteras y puentes</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Reabre la CV-36 (Autovía de Torrent): Torrent, Picanya y Valencia vuelven a estar conectadas</div>
+          <div class="tl-detail">Finaliza la rehabilitación integral de los viaductos, sistemas de contención, señalización y drenaje de la CV-36. La autovía enlaza Torrent con Picanya y el acceso sur de Valencia. Su reconstrucción forma parte del esfuerzo de más de 77 millones de euros destinados por la Generalitat a las 18 carreteras autonómicas dañadas.</div>
+          <div class="tl-source">Fuente: Conselleria de Medio Ambiente / Noticias CV</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-cercanias" data-cat="cercanias">
+        <div class="tl-date"><span class="tl-date-day">19–22</span><span class="tl-date-mon">Dic</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Cercanías Renfe</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>La C3 vuelve a circular hasta Buñol con 120 millones de euros invertidos</div>
+          <div class="tl-detail">El Estado concluye la reconstrucción del corredor oeste: en Cheste, donde la infraestructura original desapareció, se construyen tres nuevos viaductos de gran luz con mejor capacidad hidráulica. Se ofertan inicialmente 26 trenes diarios (13 por sentido) entre València Font de Sant Lluís, Aldaia, Loriguilla, Circuit R. Tormo, Cheste y Chiva. El servicio hasta Utiel se mantiene cubierto por autobuses.</div>
+          <div class="tl-source">Fuente: Ministerio de Transportes / Renfe</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-carreteras" data-cat="carreteras">
+        <div class="tl-date"><span class="tl-date-day">23</span><span class="tl-date-mon">Dic</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Carreteras y puentes</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Reabre el Pont Nou de Paiporta: 14 meses después de ser arrasado</div>
+          <div class="tl-detail">Inversión de 1,6 millones de euros y una técnica de ingeniería de alta precisión: el tablero original fue elevado con gatos hidráulicos entre junio y noviembre de 2025 para demoler y reconstruir los pilares dañados con hormigón armado y acero de altas prestaciones. El puente reabre con dos carriles, dos aceras accesibles y una vía ciclopeatonal segregada.</div>
+          <div class="tl-source">Fuente: Ministerio de Transportes / La Razón / 20 Minutos</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2026 -->
+    <div class="year-block">
+      <div class="year-label" aria-hidden="true">2026</div>
+
+      <div class="tl-event cat-metro" data-cat="metro">
+        <div class="tl-date"><span class="tl-date-day">16</span><span class="tl-date-mon">Ene</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Metrovalencia</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Inaugura el nuevo complejo intermodal de València Sud con 536 plazas gratuitas</div>
+          <div class="tl-detail">El renovado complejo de FGV incluye el nuevo Puesto de Mando en primera planta (a salvo de futuras inundaciones), un aparcamiento disuasorio gratuito de 536 plazas (14 para PMR) con paso inferior accesible a las líneas 1, 2 y 7, y andenes desplazados 150 metros para minimizar la distancia peatonal. El dispositivo de las Fallas de 2026 probará su capacidad absorbiendo más de 1.500 plazas en toda la red.</div>
+          <div class="tl-source">Fuente: Generalitat Valenciana / Metrovalencia</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-cercanias" data-cat="cercanias">
+        <div class="tl-date"><span class="tl-date-day">2</span><span class="tl-date-mon">Feb</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Cercanías Renfe</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>La C3 amplía a 48 trenes diarios entre Valencia y Buñol</div>
+          <div class="tl-detail">Renfe eleva la oferta de la C3 de 26 a 48 trenes diarios (24 por sentido) en el tramo Valencia-Buñol, mejorando sustancialmente la fiabilidad del corredor oeste. La medida reduce la dependencia del coche privado en la Hoya de Buñol y l'Horta Sud. A medio plazo se proyecta la duplicación de vía entre Sant Isidre y Bonaire (Aldaia).</div>
+          <div class="tl-source">Fuente: Renfe / Ayuntamiento de Chiva</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-carreteras" data-cat="carreteras">
+        <div class="tl-date"><span class="tl-date-day">18</span><span class="tl-date-mon">Feb</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Carreteras y puentes</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Arrancan las obras definitivas del viaducto de la A-7 sobre el Barranco del Poyo</div>
+          <div class="tl-detail">El Ministerio inicia la retirada del bypass provisional de 2024 para construir un nuevo viaducto de 90 metros de luz —frente a los 50 metros originales— con un presupuesto de 12 millones de euros. El diseño de hiper-resiliencia duplica la capacidad de evacuación hidráulica del cauce para prevenir el efecto presa ante futuras DANAs. Las obras concluirán en el último trimestre de 2026.</div>
+          <div class="tl-source">Fuente: Ministerio de Transportes / Noticias CV</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-carreteras" data-cat="carreteras">
+        <div class="tl-date"><span class="tl-date-day">—</span><span class="tl-date-mon">Mar</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Carreteras y puentes</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Reabre la pasarela María Cambrils de Picanya: el símbolo de la reconstrucción</div>
+          <div class="tl-detail">La imagen de su derrumbe el 29 de octubre de 2024 dio la vuelta al mundo. La nueva pasarela de 82,1 metros de longitud y 5 metros de anchura ha sido construida con 2,1 millones de euros estatales bajo estrictos parámetros de resiliencia hidrológica: pilotajes a 20 metros bajo el lecho del barranco, soportes aerodinámicos para facilitar el flujo torrencial y tablero diseñado para no oponer resistencia al agua. Incluye carril segregado para peatones y ciclistas.</div>
+          <div class="tl-source">Fuente: Ministerio de Transportes / Hortanoticias / Valencia Plaza</div>
+        </div>
+      </div>
+
+      <div class="tl-event cat-inversion" data-cat="inversion">
+        <div class="tl-date"><span class="tl-date-day">—</span><span class="tl-date-mon">Abr–May</span></div>
+        <div class="tl-node"><div class="tl-dot"></div></div>
+        <div class="tl-card" onclick="toggle(this)">
+          <div class="tl-cat">Inversiones</div>
+          <div class="tl-title"><span class="expand-hint">▾</span>Balance del Plan Endavant: más del 60% ejecutado, Metrovalencia liquidada</div>
+          <div class="tl-detail">La Generalitat certifica la superación del 60% de ejecución presupuestaria global del Plan Endavant (2.500 millones de euros comprometidos). Se dan por terminadas la reconstrucción de Metrovalencia (140 M€) y la operatividad total de la red autonómica de carreteras. Quedan en curso las obras de puentes en Paiporta y Picanya, y el proyecto de corredor verde de 72 km sobre las cuencas del Poyo y del Turia.</div>
+          <div class="tl-source">Fuente: Presidencia de la Generalitat Valenciana / recuperacio.gva.es</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dt-footer">
+    <p>Datos verificados a partir de fuentes institucionales y hemeroteca periodística.<br>Elaboración propia con información de Adif, Renfe, FGV, Ministerio de Transportes y Generalitat Valenciana.</p>
+    <p class="dt-logo">Diario del Turia</p>
+  </div>
+</div>
+
+<script>
+function toggle(card){
+  var d=card.querySelector('.tl-detail');
+  var s=card.querySelector('.tl-source');
+  var icon=card.querySelector('.expand-hint');
+  var open=d.classList.contains('open');
+  d.classList.toggle('open',!open);
+  s.classList.toggle('open',!open);
+  if(icon)icon.textContent=open?'▾':'▴';
+}
+
+var btns=document.querySelectorAll('.filter-btn');
+btns.forEach(function(btn){
+  btn.addEventListener('click',function(){
+    btns.forEach(function(b){b.classList.remove('active');});
+    btn.classList.add('active');
+    var cat=btn.getAttribute('data-cat');
+    document.querySelectorAll('.tl-event').forEach(function(ev){
+      if(cat==='all'||ev.getAttribute('data-cat')===cat){
+        ev.classList.remove('hidden');
+      } else {
+        ev.classList.add('hidden');
+      }
+    });
+  });
+});
+</script>
+</body>
+</html>
